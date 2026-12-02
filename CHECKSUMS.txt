@@ -1,4 +1,13 @@
-v1.2  --  current
+v1.3  --  current
+  vdisk.zst md5:    afe69f78e87520d5146b5614650e1229
+  vdisk.zst sha256: b80b1542202ecce3df121d0b0fa498791d3f7f926bb90aab95b8b4741c5c6af0
+  size:             1753295215 bytes (1.63 GiB)
+  uncompressed:     10737418240 bytes (10 GiB)
+  url:              https://github.com/ammisaidkaidi/Assets/releases/download/v1.3/vdisk.zst
+  notes:            knowledge.md added; dprotect-apk fixed (real obfuscation);
+                    toolchain marked immutable; mounts read-write
+
+v1.2  --  superseded (dprotect-apk string/constant passes were no-ops)
   vdisk.zst md5:    5149ad2be4d53804adaa271d726e0b01
   vdisk.zst sha256: 9841f77c6666733bf06c8aa5460e95b68dd654b6601dc0369f66bd944c87a004
   size:             1753066023 bytes (1.63 GiB)

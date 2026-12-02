@@ -29,8 +29,8 @@ REPO="ammisaidkaidi/Assets"
 ASSET="vdisk.zst"
 URL="https://github.com/$REPO/releases/download/$VERSION/$ASSET"
 
-EXPECT_SIZE=1753295215
-EXPECT_SHA256=b80b1542202ecce3df121d0b0fa498791d3f7f926bb90aab95b8b4741c5c6af0
+EXPECT_SIZE=1753427131
+EXPECT_SHA256=aa626dadc4cc5ca6ddcdfdf22f97367d77d0ab8fdb45cb5c0e6d80caa4152b88
 RAW_SIZE=10737418240      # 10 GiB decompressed
 
 IMG=/var/virtual-disk.img
@@ -145,30 +145,50 @@ ls "$MNT"
 MANIFEST="$MNT/.immutable-manifest.txt"
 if [ -f "$MANIFEST" ]; then
     say "checking immutability of the toolchain"
+
+    # The manifest stores paths RELATIVE to the image root, so it works from
+    # any mount point. (An absolute-path manifest silently matches nothing
+    # when the image is mounted somewhere else.)
     missing=0
     while IFS= read -r p; do
-        [ -e "$p" ] || continue
-        if ! lsattr -d "$p" 2>/dev/null | grep -q '^....i'; then
+        case "$p" in \#*|'') continue ;; esac
+        [ -e "$MNT/$p" ] || continue
+        if ! lsattr -d "$MNT/$p" 2>/dev/null | grep -q '^....i'; then
+            echo "  unmarked: $p" >&2
             missing=$((missing+1))
         fi
     done < "$MANIFEST"
+
     if [ "$missing" -gt 0 ]; then
         say "re-applying immutable flags to $missing path(s)"
         while IFS= read -r p; do
-            [ -e "$p" ] || continue
-            chattr -R +i "$p" 2>/dev/null || true
+            case "$p" in \#*|'') continue ;; esac
+            [ -e "$MNT/$p" ] || continue
+            chattr -R +i "$MNT/$p" 2>/dev/null || true
         done < "$MANIFEST"
     else
-        say "immutability intact — a stray rm -rf cannot remove the toolchain"
+        say "immutability intact - a stray rm -rf cannot remove the toolchain"
+    fi
 
     # Guard against a manifest that wrongly covers Gradle's mutable state.
-    # Marking native/ or daemon/ makes Gradle fail with "Could not initialize
-    # native services" even on a read-write mount, so always clear them.
+    # Three distinct failures were hit while building this, all caused by
+    # marking a path Gradle writes to:
+    #   gradle/native|daemon|caches|workers|.tmp -> "Could not initialize
+    #       native services" (lock files under native/**)
+    #   gradle-8.9-bin/ (holds *.zip.lck)        -> wrapper FileNotFoundException
+    # Clear them unconditionally; they must stay writable, then re-mark only
+    # the extracted distribution inside.
     for d in "$MNT/gradle/native" "$MNT/gradle/daemon" \
              "$MNT/gradle/caches" "$MNT/gradle/workers" "$MNT/gradle/.tmp"; do
         if [ -e "$d" ]; then chattr -R -i "$d" 2>/dev/null || true; fi
     done
-    fi
+    for d in "$MNT"/gradle/wrapper/dists/gradle-*-bin/* ; do
+        [ -d "$d" ] || continue
+        chattr -i "$d" 2>/dev/null || true
+        for inner in "$d"/gradle-*/ ; do
+            [ -d "$inner" ] && chattr -R +i "$inner" 2>/dev/null || true
+        done
+    done
 fi
 
 [ "$KEEP" = 1 ] || rm -f "$ZST"

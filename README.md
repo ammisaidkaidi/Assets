@@ -4,8 +4,8 @@ Build toolchain and project assets for the KoniX / Wassalni work.
 
 ## Virtual disk image
 
-A 10 GiB ext4 loopback image containing a complete Android build toolchain,
-compressed with zstd to **1.33 GiB**.
+A 10 GiB ext4 loopback image containing a complete Android build toolchain and
+obfuscation suite, compressed with zstd to **1.63 GiB**.
 
 **Download:** see the [Releases](../../releases) page — the archive is too large
 for a Git repository (GitHub caps repository files at 100 MB).
@@ -13,10 +13,25 @@ for a Git repository (GitHub caps repository files at 100 MB).
 | Field | Value |
 |---|---|
 | File | `vdisk.zst` |
-| Compressed | 1,432,904,207 bytes (1.33 GiB) |
+| Version | **v1.2** (current) |
+| Compressed | 1,753,066,023 bytes (1.63 GiB) |
 | Uncompressed | 10,737,418,240 bytes (10 GiB) |
-| MD5 | `5673ef775607fbd2bc336880a84abef2` |
-| SHA-256 | `5f6d248fc0bbe19b0b29a13a9531d5296a6461bdee7175816c0071b2b932fb7a` |
+| MD5 | `5149ad2be4d53804adaa271d726e0b01` |
+| SHA-256 | `9841f77c6666733bf06c8aa5460e95b68dd654b6601dc0369f66bd944c87a004` |
+| Direct link | https://github.com/ammisaidkaidi/Assets/releases/download/v1.2/vdisk.zst |
+
+Older versions are listed in [`CHECKSUMS.txt`](CHECKSUMS.txt) and remain
+downloadable from their own release tags.
+
+### Restoring it
+
+```bash
+bash restore-virtual-disk.sh
+```
+
+Downloads the archive, checks the SHA-256, decompresses to
+`/var/virtual-disk.img`, and mounts it at `/mnt/virtual-disk`. Resumable, and
+`--verify-only` checks the archive without needing 10 GiB of free space.
 
 ### What is inside
 
@@ -31,19 +46,40 @@ for a Git repository (GitHub caps repository files at 100 MB).
 | Gradle | 8.9 + AGP 8.7.3 dependency cache | 531 MB |
 | android-home | debug.keystore, SDK licences | 3.7 MB |
 
+**Obfuscation and reverse engineering** (added in v1.1 and v1.2):
+
+| Tool | Version | Acts on | Wrapper |
+|---|---|---|---|
+| R8 | 8.9.27 | DEX at build time | `$R8_JAR` |
+| ProGuard | 7.10.0 | JAR of .class | `proguard.sh` |
+| dProtect | 1.0.0 | JAR of .class | `dprotect-apk` |
+| Obfuscapk (21 techniques) | master | APK | `obfuscate-apk` |
+| BlackObfuscator | 2.2 | DEX | `black-obfuscate` |
+| DexCfgObfuscator | 0.1.2 | DEX directory | `dexcfg-obfuscate` |
+| Obfuscator-LLVM | llvm-4.0 | native C/C++ | source only, unbuilt |
+| apktool | 3.0.3 | APK | `apktool` |
+| jadx | 1.5.7 | APK / DEX | `jadx` |
+| dex2jar | 2.4 | APK → JAR | `d2j-*` |
+| BundleDecompiler | 0.0.2 | Android App Bundle | — |
+
 All eight Android SDK licences are pre-accepted, so `sdkmanager` never prompts.
 Gradle has 86 dependency groups pre-cached, so builds run offline.
 
+Each obfuscation wrapper reports what it did and re-signs where needed; the
+image's `/readme.md` and `obfuscation-tools/README.md` document the syntax
+quirks of each upstream tool.
+
 **Not included:** the Android emulator, system images, any IDE, or git. This is a
-build toolchain — it compiles, dexes, signs and inspects APKs, nothing more.
+build toolchain — it compiles, dexes, obfuscates, signs and inspects APKs,
+nothing more.
 
 ### Restore
 
 ```bash
 # 1. verify
-md5sum vdisk.zst        # 5673ef775607fbd2bc336880a84abef2
+sha256sum vdisk.zst     # 9841f77c6666733bf06c8aa5460e95b68dd654b6601dc0369f66bd944c87a004
 
-# 2. decompress — needs 10 GiB free, takes about 22 s
+# 2. decompress — needs 10 GiB free, takes about 20 s
 zstd -d vdisk.zst -o virtual-disk.img
 
 # 3. mount

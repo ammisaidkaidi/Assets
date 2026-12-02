@@ -4,7 +4,14 @@
 #
 #  Run this whenever /var/virtual-disk.img is missing (sandbox reset, fresh
 #  machine, etc). It downloads the compressed image from the GitHub release,
-#  verifies it, decompresses it, and mounts it at /mnt/virtual-disk.
+#  verifies it, decompresses it, and mounts it READ-WRITE at /mnt/virtual-disk.
+#
+#  Read-write is mandatory for Gradle: it extracts a native library into
+#  GRADLE_USER_HOME on startup and dies on a read-only mount.
+#
+#  The image's toolchain is marked immutable (chattr +i), so it survives a
+#  stray rm -rf. This script verifies those flags after mounting and restores
+#  them if anything dropped them.
 #
 #  Usage:
 #      bash restore-virtual-disk.sh                # full restore
@@ -17,13 +24,13 @@
 # ============================================================================
 set -euo pipefail
 
-VERSION="${VERSION:-v1.2}"
+VERSION="${VERSION:-v1.3}"
 REPO="ammisaidkaidi/Assets"
 ASSET="vdisk.zst"
 URL="https://github.com/$REPO/releases/download/$VERSION/$ASSET"
 
-EXPECT_SIZE=1753066023
-EXPECT_SHA256=9841f77c6666733bf06c8aa5460e95b68dd654b6601dc0369f66bd944c87a004
+EXPECT_SIZE=1753295215
+EXPECT_SHA256=b80b1542202ecce3df121d0b0fa498791d3f7f926bb90aab95b8b4741c5c6af0
 RAW_SIZE=10737418240      # 10 GiB decompressed
 
 IMG=/var/virtual-disk.img
@@ -124,16 +131,57 @@ mv "$IMG.tmp" "$IMG"
 chown root:root "$IMG" 2>/dev/null || true
 chmod 600 "$IMG"
 
-say "mounting at $MNT"
+say "mounting read-write at $MNT"
 mkdir -p "$MNT"
+# rw is required, not cosmetic: Gradle extracts libnative-platform.so into
+# GRADLE_USER_HOME on every start and fails outright on a read-only mount.
 mount -o loop,rw,noatime,nodiratime "$IMG" "$MNT"
 ls "$MNT"
+
+# The toolchain carries the ext4 immutable attribute, which lives in the
+# inode and therefore survives this restore. Verify it is still in force and
+# re-assert it if a step upstream dropped the flags (e.g. a copy that did not
+# preserve xattrs).
+MANIFEST="$MNT/.immutable-manifest.txt"
+if [ -f "$MANIFEST" ]; then
+    say "checking immutability of the toolchain"
+    missing=0
+    while IFS= read -r p; do
+        [ -e "$p" ] || continue
+        if ! lsattr -d "$p" 2>/dev/null | grep -q '^....i'; then
+            missing=$((missing+1))
+        fi
+    done < "$MANIFEST"
+    if [ "$missing" -gt 0 ]; then
+        say "re-applying immutable flags to $missing path(s)"
+        while IFS= read -r p; do
+            [ -e "$p" ] || continue
+            chattr -R +i "$p" 2>/dev/null || true
+        done < "$MANIFEST"
+    else
+        say "immutability intact — a stray rm -rf cannot remove the toolchain"
+
+    # Guard against a manifest that wrongly covers Gradle's mutable state.
+    # Marking native/ or daemon/ makes Gradle fail with "Could not initialize
+    # native services" even on a read-write mount, so always clear them.
+    for d in "$MNT/gradle/native" "$MNT/gradle/daemon" \
+             "$MNT/gradle/caches" "$MNT/gradle/workers" "$MNT/gradle/.tmp"; do
+        if [ -e "$d" ]; then chattr -R -i "$d" 2>/dev/null || true; fi
+    done
+    fi
+fi
 
 [ "$KEEP" = 1 ] || rm -f "$ZST"
 
 say "done. Next:"
 echo "    source $MNT/android-env.sh" >&2
 echo "    cat $MNT/readme.md" >&2
+echo "    cat $MNT/knowledge.md    # handoff notes: traps, fixes, proven pipeline" >&2
+echo >&2
+echo "The toolchain is immutable (chattr +i). To modify it deliberately:" >&2
+echo "    sudo chattr -R -i $MNT/obfuscation-tools   # unlock" >&2
+echo "    ...edit..." >&2
+echo "    sudo chattr -R +i $MNT/obfuscation-tools   # re-lock, or it stays open" >&2
 echo
 echo "swap is separate — run setup_android_build_env.sh if /swapfile is missing" >&2
 swapon --show 2>/dev/null || true

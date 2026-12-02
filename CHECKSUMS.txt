@@ -1,4 +1,16 @@
-vdisk.zst md5: 5673ef775607fbd2bc336880a84abef2
-vdisk.zst sha256: 5f6d248fc0bbe19b0b29a13a9531d5296a6461bdee7175816c0071b2b932fb7a
-size: 1432904207 bytes (1.33 GiB)
-uncompressed: 10737418240 bytes (10 GiB)
+v1.2  --  current
+  vdisk.zst md5:    5149ad2be4d53804adaa271d726e0b01
+  vdisk.zst sha256: 9841f77c6666733bf06c8aa5460e95b68dd654b6601dc0369f66bd944c87a004
+  size:             1753066023 bytes (1.63 GiB)
+  uncompressed:     10737418240 bytes (10 GiB)
+  url:              https://github.com/ammisaidkaidi/Assets/releases/download/v1.2/vdisk.zst
+
+v1.1
+  vdisk.zst md5:    617287ac47b797a58ffdeb5d9e73dd91
+  vdisk.zst sha256: 0966d19991194278e4aa8dd7c8743802d854d3df42f3e4c5b00b41049eadb5c4
+  size:             1432626135 bytes (1.33 GiB)
+
+v1.0
+  vdisk.zst md5:    5673ef775607fbd2bc336880a84abef2
+  vdisk.zst sha256: 5f6d248fc0bbe19b0b29a13a9531d5296a6461bdee7175816c0071b2b932fb7a
+  size:             1432904207 bytes (1.33 GiB)

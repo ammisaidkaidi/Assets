@@ -1,0 +1,4 @@
+vdisk.zst md5: 5673ef775607fbd2bc336880a84abef2
+vdisk.zst sha256: 5f6d248fc0bbe19b0b29a13a9531d5296a6461bdee7175816c0071b2b932fb7a
+size: 1432904207 bytes (1.33 GiB)
+uncompressed: 10737418240 bytes (10 GiB)

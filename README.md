@@ -13,12 +13,12 @@ for a Git repository (GitHub caps repository files at 100 MB).
 | Field | Value |
 |---|---|
 | File | `vdisk.zst` |
-| Version | **v1.2** (current) |
-| Compressed | 1,753,066,023 bytes (1.63 GiB) |
+| Version | **v1.3** (current) |
+| Compressed | 1,753,295,215 bytes (1.63 GiB) |
 | Uncompressed | 10,737,418,240 bytes (10 GiB) |
-| MD5 | `5149ad2be4d53804adaa271d726e0b01` |
-| SHA-256 | `9841f77c6666733bf06c8aa5460e95b68dd654b6601dc0369f66bd944c87a004` |
-| Direct link | https://github.com/ammisaidkaidi/Assets/releases/download/v1.2/vdisk.zst |
+| MD5 | `afe69f78e87520d5146b5614650e1229` |
+| SHA-256 | `b80b1542202ecce3df121d0b0fa498791d3f7f926bb90aab95b8b4741c5c6af0` |
+| Direct link | https://github.com/ammisaidkaidi/Assets/releases/download/v1.3/vdisk.zst |
 
 Older versions are listed in [`CHECKSUMS.txt`](CHECKSUMS.txt) and remain
 downloadable from their own release tags.
@@ -30,8 +30,46 @@ bash restore-virtual-disk.sh
 ```
 
 Downloads the archive, checks the SHA-256, decompresses to
-`/var/virtual-disk.img`, and mounts it at `/mnt/virtual-disk`. Resumable, and
-`--verify-only` checks the archive without needing 10 GiB of free space.
+`/var/virtual-disk.img`, and mounts it **read-write** at `/mnt/virtual-disk`.
+Resumable, and `--verify-only` checks the archive without needing 10 GiB of
+free space.
+
+Read-write is required, not cosmetic. Gradle takes lock files under
+`GRADLE_USER_HOME/native/` and extracts `libnative-platform.so` on every start;
+if that path is unwritable it fails with `Could not initialize native services`.
+Everything else runs fine read-only, so this only shows up once you try to
+build. The same failure appears if you hand-mark `gradle/native/` immutable —
+see below.
+
+### Inside the image
+
+- `readme.md` — what is installed and what each tool is for
+- `knowledge.md` — handoff notes for another agent: the traps, the fixes, and
+  a pipeline that is known to work end to end
+- `android-env.sh` — source this first; it adapts to any mount point
+
+### Immutable toolchain
+
+The toolchain directories are marked with the ext4 immutable attribute. A
+misdirected `rm -rf` cannot remove them, even as root:
+
+```
+$ sudo rm -rf /mnt/virtual-disk/jdk-17
+rm: cannot remove '.../java.security.sasl.jmod': Operation not permitted
+```
+
+Protected: `jdk-17/`, `android-sdk/`, `obfuscation-tools/`,
+`gradle/wrapper/dists/`, plus `android-env.sh`, `readme.md`, `knowledge.md` and
+all four wrappers. The list is `/.immutable-manifest.txt` inside the image.
+
+**Not** protected, on purpose: `gradle/native/`, `gradle/daemon/`,
+`gradle/caches/`, `gradle/workers/` and the image's `tmp/`. Gradle writes there
+every run and fails hard if they are immutable.
+
+This guards against accidents, not privilege — `sudo chattr -R -i <path>` still
+unlocks anything. The flags live in the ext4 inode, so they survive repacking
+and remounting. `restore-virtual-disk.sh` re-checks them after mounting and
+re-applies any that were lost.
 
 ### What is inside
 

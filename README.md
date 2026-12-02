@@ -16,8 +16,8 @@ for a Git repository (GitHub caps repository files at 100 MB).
 | Version | **v1.3** (current) |
 | Compressed | 1,753,295,215 bytes (1.63 GiB) |
 | Uncompressed | 10,737,418,240 bytes (10 GiB) |
-| MD5 | `bd90d3626e699b75b3cffff53e4904b5` |
-| SHA-256 | `aa626dadc4cc5ca6ddcdfdf22f97367d77d0ab8fdb45cb5c0e6d80caa4152b88` |
+| MD5 | `77baa087797c08727bd2c2e5ad3b601b` |
+| SHA-256 | `0bbf9201dd2e4da85dd828ec17c1feb2ba0e72c689f535c78d2586f30c6b164d` |
 | Direct link | https://github.com/ammisaidkaidi/Assets/releases/download/v1.3/vdisk.zst |
 
 Older versions are listed in [`CHECKSUMS.txt`](CHECKSUMS.txt) and remain

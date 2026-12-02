@@ -29,8 +29,8 @@ REPO="ammisaidkaidi/Assets"
 ASSET="vdisk.zst"
 URL="https://github.com/$REPO/releases/download/$VERSION/$ASSET"
 
-EXPECT_SIZE=1753427131
-EXPECT_SHA256=aa626dadc4cc5ca6ddcdfdf22f97367d77d0ab8fdb45cb5c0e6d80caa4152b88
+EXPECT_SIZE=1753450681
+EXPECT_SHA256=0bbf9201dd2e4da85dd828ec17c1feb2ba0e72c689f535c78d2586f30c6b164d
 RAW_SIZE=10737418240      # 10 GiB decompressed
 
 IMG=/var/virtual-disk.img
